@@ -1,0 +1,79 @@
+[
+ {
+  "sheet": "SA",
+  "w": 10,
+  "re": "\\bC[C]?[LI1]\\s?[0-9OQDB]{2}[A-Z]",
+  "note": "型號開頭 CL＋2碼＋字母（三星 MLCC，已用實拍驗證）",
+  "verified": true
+ },
+ {
+  "sheet": "SA",
+  "w": 5,
+  "re": "\\bC?[LI1]\\s?[0-9OQDBS]{2}[A-Z]",
+  "note": "疑似 CL 開頭的型號（辨識不完整，僅供參考）",
+  "verified": false
+ },
+ {
+  "sheet": "MA",
+  "w": 6,
+  "re": "\\b(GRM|GCM|GJM|GCJ|GRT|GQM|LQM|LQP|LQW|LQG|BLM|NFM)[0-9OQ]",
+  "note": "型號開頭 GRM／LQP 等（村田，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "YG",
+  "w": 6,
+  "re": "\\b(CC|RC|AC)[0-9OQ]{4}[A-Z]",
+  "note": "型號開頭 CC／RC／AC＋4碼（國巨，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "TO&TU",
+  "w": 6,
+  "re": "\\b[EJLTUAHGM]MK[0-9OQ]{3}",
+  "note": "型號開頭 EMK／JMK／LMK 等（太誘，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "LI",
+  "w": 6,
+  "re": "\\bC[0-9OQ]{4}(X[0-9][A-Z]|JB|C0G|NP0)",
+  "note": "型號 C＋4碼＋X7R 等（TDK，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "KM",
+  "w": 6,
+  "re": "\\bC[0-9OQ]{4}[CXYZ][0-9OQ]{3}[A-Z]",
+  "note": "型號 C＋4碼＋C＋3碼（基美，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "WA",
+  "w": 6,
+  "re": "\\b[0-9OQ]{4}[BNRX][0-9OQ]{3}[A-Z][0-9OQ]{3}[A-Z]{2}",
+  "note": "型號 0402B104K500CT 格式（華新科，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "M&PA",
+  "w": 6,
+  "re": "\\b(ERJ|ERA|ECJ|ERB|EEE|EEF|ELK|EXB)[0-9OQ-]",
+  "note": "型號開頭 ERJ／ECJ 等（松下，未實拍驗證）",
+  "verified": false
+ },
+ {
+  "sheet": "VG",
+  "w": 6,
+  "re": "\\bV[0-9OQ]{3}[A-Z][0-9OQ]{4}",
+  "note": "型號 V103K0201… 格式（微容，依範例標籤）",
+  "verified": false
+ },
+ {
+  "sheet": "VS",
+  "w": 6,
+  "re": "\\b(CRCW|TNPW|MCT0|MCS0|VJ[0-9OQ]{4})",
+  "note": "型號開頭 CRCW／VJ 等（威世，未實拍驗證）",
+  "verified": false
+ }
+]

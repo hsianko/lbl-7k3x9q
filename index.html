@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="googlebot" content="noindex, nofollow">
+<title>標籤解碼查詢</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* layout: left brand rail (search + company filter + list), right detail with PDF barcode viewer */
+:root{
+  --bg:#f3f4f6; --panel:#ffffff; --ink:#16212e; --muted:#5b6776; --line:#d9dee5;
+  --accent:#c2410c; --accent-soft:#fdeee6; --sel:#16212e; --sel-ink:#ffffff; --ok:#0f6b4a; --ok-soft:#e3f4ec;
+  --font-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10151c; --panel:#18202a; --ink:#e7ebf0; --muted:#9aa6b4; --line:#2b3643;
+  --accent:#f59a63; --accent-soft:#3a241a; --sel:#e7ebf0; --sel-ink:#10151c; --ok:#6fd3a6; --ok-soft:#14302a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10151c; --panel:#18202a; --ink:#e7ebf0; --muted:#9aa6b4; --line:#2b3643;
+  --accent:#f59a63; --accent-soft:#3a241a; --sel:#e7ebf0; --sel-ink:#10151c; --ok:#6fd3a6; --ok-soft:#14302a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.6;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.app{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.rail{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;position:sticky;top:8px;max-height:calc(100vh - 16px);display:flex;flex-direction:column;gap:10px}
+.rail h1{font-size:18px;margin:0;font-weight:700}
+.rail .sub{font-size:12px;color:var(--muted);margin:0}
+input[type=search]{width:100%;height:40px;border:1px solid var(--line);border-radius:6px;padding:0 12px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=search]:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:999px;padding:3px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--sel);color:var(--sel-ink);border-color:var(--sel)}
+.list{overflow:auto;display:flex;flex-direction:column;gap:2px;min-height:120px;margin-inline:-6px;padding-inline:6px}
+.item{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:center;text-align:left;border:0;border-radius:5px;background:transparent;color:var(--ink);padding:7px 8px;font:inherit;cursor:pointer;min-height:44px}
+.item:hover{background:var(--bg)}
+.item[aria-current=true]{background:var(--sel);color:var(--sel-ink)}
+.item .c{font-family:var(--font-mono);font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .n{font-size:14px;line-height:1.35;min-width:0}
+.item .n small{display:block;font-size:11px;opacity:.7}
+.empty{color:var(--muted);font-size:14px;padding:12px 4px}
+main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px}
+.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline}
+.head h2{margin:0;font-size:22px;line-height:1.3}
+.code{font-family:var(--font-mono);font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 8px}
+.co{color:var(--muted);font-size:14px}
+.note{margin:10px 0 0;padding:8px 12px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-size:14px;font-weight:500}
+h3{font-size:13px;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:500}
+.pdfs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:7px 12px;font-family:var(--font-mono);font-size:13px;cursor:pointer;min-height:40px}
+.pbtn[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500}
+.viewer{background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 10px;background:var(--bg);border-bottom:1px solid var(--line);color:var(--ink)}
+.bar .sp{flex:1}
+.bar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:5px;min-width:44px;height:40px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
+.bar button:disabled{opacity:.4;cursor:default}
+.bar .pg{font-family:var(--font-mono);font-size:14px;min-width:92px;text-align:center}
+.stage{background:#fff;overflow:auto;max-height:76vh;text-align:center;padding:8px}
+.stage canvas{display:block;margin:0 auto;max-width:none;background:#fff}
+.tip{font-size:12px;color:var(--muted);margin:8px 0 0}
+.state{padding:28px 12px;color:#555;font-size:14px}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.imgs a{display:block;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#fff}
+.imgs img{display:block;width:100%;height:auto}
+.rules{display:flex;flex-direction:column}
+.row{display:flex;flex-wrap:wrap;gap:2px 14px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.row:first-child{border-top:0}
+.row span{min-width:0;overflow-wrap:anywhere}
+.row span.k{font-family:var(--font-mono);font-size:13px}
+.calc{display:flex;flex-direction:column;gap:10px}
+.calc .in{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.calc input{flex:1;min-width:200px;height:44px;border:1px solid var(--line);border-radius:6px;padding:0 12px;background:var(--bg);color:var(--ink);font-family:var(--font-mono);font-size:17px;text-transform:uppercase}
+.calc input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.res{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;padding:10px 12px;border-radius:5px;background:var(--ok-soft);color:var(--ok)}
+.res b{font-family:var(--font-mono);font-size:24px;font-weight:500}
+.res.err{background:var(--accent-soft);color:var(--accent);font-size:14px}
+.how{font-size:13px;color:var(--muted);font-family:var(--font-mono)}
+.tabs{display:flex;flex-wrap:wrap;gap:12px;margin:6px 0 0}
+.tabs table{border-collapse:collapse;font-size:13px;background:var(--panel)}
+.tabs th,.tabs td{border:1px solid var(--line);padding:3px 10px;text-align:center;white-space:nowrap}
+.tabs th{background:var(--bg);font-weight:500}
+.tabs td:first-child{font-family:var(--font-mono)}
+.blk p{margin:6px 0;font-size:14px;overflow-wrap:anywhere}
+.blk+.blk{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.blk img{display:block;max-width:420px;width:100%;height:auto;border:1px solid var(--line);border-radius:5px;margin:6px 0}
+.pair{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start;padding:14px 0;border-top:1px solid var(--line)}
+.pair:first-of-type{border-top:0;padding-top:0}
+.pair .im{flex:0 1 380px;min-width:0;max-width:100%}
+.pair .im img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:5px;background:#fff}
+.pair .tx{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.pair .tx p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.pair .tx .none{color:var(--muted);font-size:13px}
+.pair .go{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.pair .go button{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:6px 12px;font-family:var(--font-mono);font-size:13px;cursor:pointer;min-height:36px}
+.grp{border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin:14px 0;background:var(--bg)}
+.grp .gh{display:flex;flex-direction:column;gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.grp .gh .tag{align-self:flex-start;font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 8px}
+.grp .gh p{margin:0;font-size:14px;overflow-wrap:anywhere}
+.grp .pair:first-of-type{padding-top:12px}
+.grp .gh .go{display:flex;flex-wrap:wrap;gap:6px}
+.grp .gh .go button{border:1px solid var(--accent);background:var(--panel);color:var(--accent);border-radius:6px;padding:6px 12px;font-family:var(--font-mono);font-size:13px;cursor:pointer;min-height:36px}
+.sec h3{font-size:15px;letter-spacing:0;color:var(--ink);font-weight:700}
+@media (max-width:820px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;max-height:none}
+  .list{max-height:260px}
+  .head h2{font-size:20px}
+}
+
+body{margin:0}
+.scanbtn{height:44px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:6px;font:inherit;font-weight:700;cursor:pointer}
+.scanbtn:active{opacity:.8}
+.mask{position:fixed;inset:0;background:rgba(10,14,20,.72);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:12px}
+.mask.on{display:flex}
+.dlg{background:var(--panel);color:var(--ink);border-radius:8px;width:100%;max-width:720px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.dlg h2{margin:0;font-size:17px}
+.dlg .hint{font-size:13px;color:var(--muted);margin:0}
+.dlg .row2{display:flex;flex-wrap:wrap;gap:8px}
+.dlg button{min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:0 14px;font:inherit;cursor:pointer}
+.dlg button.pri{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+.dlg button:disabled{opacity:.5}
+.cropbox{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0;background:#000;border-radius:6px;overflow:hidden}
+.cropbox canvas{width:100%;height:auto;display:block}
+.cropbox .sel{position:absolute;border:2px solid #ff7a2f;background:rgba(255,122,47,.14);display:none;pointer-events:none}
+.dlg textarea{width:100%;min-height:92px;border:1px solid var(--line);border-radius:6px;padding:8px;background:var(--bg);color:var(--ink);font-family:var(--font-mono);font-size:13px}
+.cand{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:6px;padding:10px;background:var(--bg)}
+.cand img{width:132px;max-width:38%;height:auto;border:1px solid var(--line);border-radius:4px;background:#fff}
+.cand .ct{min-width:0;display:flex;flex-direction:column;gap:6px}
+.cand .ct b{font-size:15px}
+.cand .ct small{color:var(--muted);overflow-wrap:anywhere}
+.cand .ct button{align-self:flex-start;min-height:40px;border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.prog{font-size:13px;color:var(--muted)}
+
+</style></head><body>
+<div class="app">
+  <aside class="rail" aria-label="廠牌清單">
+    <h1>標籤解碼查詢</h1>
+    <p class="sub" id="ver">資料版本 261012</p>
+    <input id="q" type="search" placeholder="輸入廠牌或圖番開頭，例如 SA、村田" autocomplete="off">
+    <button id="scanBtn" class="scanbtn" type="button">拍照辨識廠牌</button>
+    <div class="chips" id="chips" role="group" aria-label="公司別"></div>
+    <div class="list" id="list"></div>
+  </aside>
+  <main id="main">
+    <div class="card"><div class="state" style="color:var(--muted)">載入資料中…</div></div>
+  </main>
+</div>
+<div class="mask" id="scanMask" role="dialog" aria-modal="true" aria-label="拍照辨識廠牌">
+  <div class="dlg" id="scanDlg"></div>
+</div>
+<input id="scanFile" type="file" accept="image/*" capture="environment" hidden>
+<script src="vendor/pdfjs/pdf.min.js"></script>
+<script>
+(function(){
+  var D=[], cur=null, co="全部", q="";
+  var $=function(i){return document.getElementById(i)};
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+
+
+  if(window.pdfjsLib){pdfjsLib.GlobalWorkerOptions.workerSrc="vendor/pdfjs/pdf.worker.min.js"}
+  var NCC={"01":["KR","KOREA"],"02":["JP","JAPAN"],"03":["JP","JAPAN"],"07":["TW","TAIWAN"],"08":["JP","JAPAN"],"09":["SG","SINGAPORE"],"21":["ID","INDONESIA"],"22":["US","UNITED STATES"],"23":["JP","JAPAN"],"25":["JP","JAPAN"],"26":["MY","MALAYSIA"],"28":["CN","CHINA"],"33":["CN","CHINA"],"42":["JP","JAPAN"]};
+  function mon(c,map){ if(/^[1-9]$/.test(c))return +c; return map[c]||0 }
+  function pad(n){return (n<10?"0":"")+n}
+  function fin(y,m,d,how,extra){
+    if(!y)return {err:"年份代碼不在對照表內，請確認 L/N 是否輸入正確。"};
+    if(!m)return {err:"月份代碼不在對照表內，請確認 L/N 是否輸入正確。"};
+    if(d<1||d>31)return {err:"日期不在 1 到 31 之間，請確認 L/N 是否輸入正確。"};
+    return {dc:""+y+pad(m)+pad(d),how:how,extra:extra};
+  }
+  var CALC={
+    "MA":{label:"L/N",ph:"例如 TB5114010",rule:"取 L/N 第 3～6 碼：年、月、日（2 碼）",fn:function(s){
+      if(s.length<6)return {err:"L/N 至少要 6 碼。"};
+      var y={"5":2025,"6":2026,"7":2027,"8":2028,"9":2029}[s[2]],m=mon(s[3],{O:10,N:11,D:12}),d=+s.substr(4,2);
+      return fin(y,m,d,"第3碼 "+s[2]+" → "+y+" 年，第4碼 "+s[3]+" → "+m+" 月，第5～6碼 "+s.substr(4,2)+" → "+d+" 日");}},
+    "AL":{label:"L/N",ph:"第 4 碼起為年月日，例如 XXXF519",rule:"取 L/N 第 4 碼起：年（字母）、月、日（2 碼）",fn:function(s){
+      if(s.length<7)return {err:"L/N 至少要 7 碼。"};
+      var c=s.charCodeAt(3),y=(c>=65&&c<=90)?2020+c-65:0,m=mon(s[4],{A:10,B:11,C:12}),d=+s.substr(5,2);
+      return fin(y,m,d,"第4碼 "+s[3]+" → "+y+" 年，第5碼 "+s[4]+" → "+m+" 月，第6～7碼 "+s.substr(5,2)+" → "+d+" 日");}},
+    "AT":{label:"原廠標籤 D/C 欄位",ph:"例如 52A2",rule:"D/C 第 1 碼為年，第 2 碼為月，日固定 01",fn:function(s){
+      if(s.length<2)return {err:"D/C 至少要 2 碼。"};
+      var y={"4":2024,"5":2025,"6":2026,"7":2027,"8":2028,"9":2029}[s[0]],m=mon(s[1],{X:10,Y:11,Z:12});
+      return fin(y,m,1,"第1碼 "+s[0]+" → "+y+" 年，第2碼 "+s[1]+" → "+m+" 月，日固定 01");}},
+    "SA":{label:"LOT",ph:"例如 AJ10HTQ、DTL7TPAI、T9QJG0250",rule:"依 LOT 長度判斷：7 碼 MLCC、8 碼電感、9 碼 Polymer",fn:function(s){
+      s=s.split(/[\/\s]/)[0];
+      var n=s.length; if(n<7||n>9)return {err:"三星 LOT 為 7、8 或 9 碼，目前輸入 "+n+" 碼。"};
+      var YL=function(c){var k=c.charCodeAt(0)-73;return (k>=0&&k<=12)?2022+k:0};
+      var dayv=function(c){if(c==="0")c="O";if(/^[1-9]$/.test(c))return +c;var k=c.charCodeAt(0)-55;return (k>=10&&k<=31)?k:0};
+      var y,m,d,o,how,ser;
+      if(n===7){ser="MLCC";y=YL(s[1]);
+        var mm={A:10,B:11,C:12,D:1,E:2,F:3,G:4,H:5,I:6,J:7,K:8,L:9,M:10,N:11,O:12};m=mon(s[2],mm);
+        d=dayv(s[3]);o={J:"大陸",S:"大陸",T:"大陸",O:"大陸",I:"大陸",K:"韓國",P:"菲律賓",H:"隨機"}[s[4]];
+        how="取第2、3、4碼："+s[1]+" → "+y+" 年，"+s[2]+" → "+m+" 月，"+s[3]+(s[3]==="0"?"（0 視為字母 O）":"")+" → "+d+" 日；產地看第5碼 "+s[4];
+      }else if(n===8){ser="電感";y=YL(s[2]);m=mon(s[3],{A:10,B:11,C:12});d=dayv(s[4]);
+        o={J:"大陸",S:"大陸",T:"大陸",O:"大陸",I:"大陸",B:"韓國",K:"韓國",P:"菲律賓",M:"墨西哥",H:"隨機"}[s[5]];
+        how="取第3、4、5碼："+s[2]+" → "+y+" 年，"+s[3]+" → "+m+" 月，"+s[4]+" → "+d+" 日；產地看第6碼 "+s[5];
+      }else{ser="Polymer";var c=s[1];y=/^[6-9]$/.test(c)?2016+ +c:(/^[A-I]$/.test(c)?2026+c.charCodeAt(0)-65:0);
+        var k=s.charCodeAt(3)-64;m=(k>=1&&k<=12)?k:0;d=dayv(s[4]);
+        o={U:"大陸",K:"韓國",P:"菲律賓",Q:"菲律賓",S:"菲律賓"}[s[2]];
+        how="取第2、4、5碼："+s[1]+" → "+y+" 年，"+s[3]+" → "+m+" 月，"+s[4]+" → "+d+" 日；產地看第3碼 "+s[2];
+      }
+      var r=fin(y,m,d,how); if(r.err)return r;
+      r.extra=ser+"，產地 "+(o||("代碼不在對照表內"));
+      return r;}},
+    "IA":{label:"LOT",ph:"例如 AJ25321002W",rule:"取 LOT 第 3、4 碼為年，第 5 碼為月，第 6、7 碼為日",fn:function(s){
+      if(s.length<7)return {err:"LOT 至少要 7 碼。"};
+      var yy=s.substr(2,2); if(!/^\d\d$/.test(yy))return {err:"第 3、4 碼應為年份數字。"};
+      var y=2000+ +yy,m=mon(s[4],{X:10,Y:11,Z:12}),d=+s.substr(5,2);
+      return fin(y,m,d,"第3～4碼 "+yy+" → "+y+" 年，第5碼 "+s[4]+" → "+m+" 月，第6～7碼 "+s.substr(5,2)+" → "+d+" 日");}},
+    "數字":{label:"L/N（不含「-」）",ph:"例如 6012742220803",rule:"D/C 取前 5 碼（YMMDD）；產地看末 2 碼",fn:function(s){
+      s=s.replace(/-/g,"");
+      if(!/^\d{7,}$/.test(s))return {err:"請輸入純數字的 L/N，至少 7 碼。"};
+      var y=2020+(+s[0]),m=+s.substr(1,2),d=+s.substr(3,2),o=NCC[s.slice(-2)];
+      var r=fin(y,m,d,"第1碼 "+s[0]+" → "+y+" 年，第2～3碼 "+s.substr(1,2)+" → "+m+" 月，第4～5碼 "+s.substr(3,2)+" → "+d+" 日");
+      if(r.err)return r;
+      r.extra=o?("產地 "+o[0]+"（"+o[1]+"），末兩碼 "+s.slice(-2)):("末兩碼 "+s.slice(-2)+" 不在產地對照表內");
+      return r;}}
+  };
+  function calcOut(){
+    var c=CALC[cur.sheet],v=($("ln").value||"").trim().toUpperCase(),o=$("calcout");
+    if(!v){o.className="how";o.textContent="輸入後會顯示 D/C。";return}
+    var r=c.fn(v);
+    if(r.err){o.className="res err";o.textContent=r.err;return}
+    o.className="";
+    o.innerHTML='<div class="res"><span>D/C</span><b>'+r.dc+'</b>'+(r.extra?'<span>'+esc(r.extra)+'</span>':'')+'</div><div class="how" style="margin-top:6px">'+esc(r.how)+'</div>';
+  }
+
+  function tabHtml(t){
+    return '<table>'+t.map(function(r,i){
+      if(r.h!=null)return '<tr><th colspan="'+r.n+'">'+esc(r.h)+'</th></tr>';
+      var first=i===0||t[i-1].h!=null;
+      return '<tr>'+r.c.map(function(c){return '<'+(first&&false?'th':'td')+'>'+esc(c).replace(/\n/g,'<br>')+'</'+(first&&false?'th':'td')+'>'}).join('')+'</tr>';
+    }).join('')+'</table>';
+  }
+  function blockHtml(bl){
+    var h='<div class="blk">';
+    (bl.imgs||[]).forEach(function(f){h+='<a href="img/'+f+'" target="_blank" rel="noopener"><img loading="lazy" src="img/'+f+'" alt="標籤範例"></a>'});
+    bl.items.forEach(function(it){
+      if(it.p!=null)h+='<p>'+esc(it.p).replace(/\n/g,'<br>')+'</p>';
+      else if(it.tables&&it.tables.length)h+='<div class="tabs">'+it.tables.map(tabHtml).join('')+'</div>';
+    });
+    return h+'</div>';
+  }
+  var pv={doc:null,page:1,zoom:1,id:null,task:0};
+
+  function companies(){var s=["全部"];D.forEach(function(b){if(b.company&&s.indexOf(b.company)<0)s.push(b.company)});return s}
+  function filtered(){
+    var t=q.toLowerCase().replace(/\s/g,"");
+    return D.filter(function(b){
+      if(co!=="全部"&&b.company!==co)return false;
+      if(!t)return true;
+      return (b.brand+b.code+b.sheet+b.company).toLowerCase().replace(/\s/g,"").indexOf(t)>-1;
+    });
+  }
+  function renderChips(){
+    $("chips").innerHTML=companies().map(function(c){return '<button class="chip" data-c="'+esc(c)+'" aria-pressed="'+(c===co)+'">'+esc(c)+'</button>'}).join("");
+  }
+  function renderList(){
+    var l=filtered();
+    $("list").innerHTML=l.length?l.map(function(b){
+      var nm=b.brand.split(/\s+/)[0]||b.brand;
+      return '<button class="item" data-s="'+esc(b.sheet)+'" aria-current="'+(cur&&cur.sheet===b.sheet)+'"><span class="c">'+esc(b.code)+'</span><span class="n">'+esc(b.brand)+'</span></button>';
+    }).join(""):'<div class="empty">找不到符合的廠牌。換個關鍵字試試。</div>';
+  }
+
+  function select(sheet,keep){
+    cur=D.filter(function(b){return b.sheet===sheet})[0];
+    renderList();
+    var b=cur;
+    var noDecode=/無需解碼檔/.test(b.note||"");
+    var h='<div class="card"><div class="head"><h2>'+esc(b.brand)+'</h2><span class="code">'+esc(b.code)+'</span><span class="co">'+esc(b.company)+'</span></div>';
+    if(b.note)h+='<p class="note">'+esc(b.note)+'</p>';
+    h+='</div>';
+    if(CALC[b.sheet]){var c=CALC[b.sheet];h+='<div class="card calc"><h3>D/C 試算（'+esc(c.rule)+'）</h3><div class="in"><input id="ln" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="'+esc(c.ph)+'" aria-label="'+esc(c.label)+'"></div><div id="calcout" class="how"></div></div>'}
+    h+='<div class="card"><h3>解碼檔 PDF，用條碼槍依序刷螢幕上的二維碼</h3>';
+    if(b.pdfs.length){
+      h+='<div class="pdfs" id="pdfs">'+b.pdfs.map(function(p,i){return '<button class="pbtn" data-p="'+i+'" aria-pressed="false">'+esc(p.name)+'</button>'}).join("")+'</div>';
+      h+='<div class="viewer"><div class="bar"><button id="prev" aria-label="上一頁">上一頁</button><span class="pg" id="pg">-</span><button id="next" aria-label="下一頁">下一頁</button><span class="sp"></span><button id="zo" aria-label="縮小">－</button><span class="pg" id="zl" style="min-width:56px">100%</span><button id="zi" aria-label="放大">＋</button></div><div class="stage" id="stage"><div class="state">請選擇上方的解碼檔。</div></div></div>';
+      h+='<p class="tip">左右方向鍵可翻頁。螢幕亮度調高、條碼放到掃得到的大小再刷。</p>';
+    }else{
+      h+='<div class="empty">'+(noDecode?'此廠牌不需要解碼檔，直接刷標籤上的二維碼即可。':'此廠牌目前沒有解碼檔。')+'</div>';
+    }
+    h+='</div>';
+    if(b.sections){
+      b.sections.forEach(function(s){
+        var pn=b.pdfs.filter(function(x){return x.id===s.pdf})[0];
+        h+='<div class="card sec"><h3>'+esc(s.title)+'</h3><div class="pair" style="padding-top:0"><a class="im" href="img/'+s.img+'" target="_blank" rel="noopener"><img loading="lazy" src="img/'+s.img+'" alt="'+esc(s.title)+' 標籤"></a><div class="tx">'+s.caps.map(function(c){return '<p>'+esc(c)+'</p>'}).join("")+(pn?'<div class="go"><button data-o="'+s.pdf+'">用解碼檔 '+esc(pn.name)+' 掃描</button></div>':'')+'</div></div>'+blockHtml({items:s.rules,imgs:s.rimgs||[]})+'</div>';
+      });
+    }
+    if(b.items&&b.items.length){
+      var pdfBtn=function(id){var p=b.pdfs.filter(function(x){return x.id===id})[0];return p?'<button data-o="'+id+'">用解碼檔 '+esc(p.name)+' 掃描</button>':''};
+      var itemH=function(it){
+        var btns=(it.pdfs||[]).map(pdfBtn).join("");
+        return '<div class="pair"><a class="im" href="img/'+it.img+'" target="_blank" rel="noopener"><img loading="lazy" src="img/'+it.img+'" alt="'+esc(b.brand)+' 標籤"></a><div class="tx">'+(it.caps.length?it.caps.map(function(c){return '<p>'+esc(c)+'</p>'}).join(""):'<p class="none">此標籤沒有額外備註。</p>')+(btns?'<div class="go">'+btns+'</div>':'')+'</div></div>';
+      };
+      var body="",gs=b.groups||[],i=0;
+      while(i<b.items.length){
+        var g=gs.filter(function(x){return x.idx[0]===i})[0];
+        if(g){
+          body+='<div class="grp"><div class="gh">'+(g.idx.length>1?'<span class="tag">共用同一個解碼檔</span>':'')+g.notes.map(function(n){return '<p>'+esc(n)+'</p>'}).join("")+(g.pdf?'<div class="go">'+pdfBtn(g.pdf)+'</div>':'')+'</div>'+g.idx.map(function(k){return itemH(b.items[k])}).join("")+'</div>';
+          i+=g.idx.length;
+        }else{body+=itemH(b.items[i]);i++}
+      }
+      h+='<div class="card"><h3>原廠標籤與說明，每張標籤旁是它的備註與解碼檔</h3>'+body+'</div>';
+    }else if(b.imgs.length){
+      h+='<div class="card"><h3>原廠標籤照片</h3><div class="imgs">'+b.imgs.map(function(f){return '<a href="img/'+f+'" target="_blank" rel="noopener"><img loading="lazy" src="img/'+f+'" alt="'+esc(b.brand)+' 標籤"></a>'}).join("")+'</div></div>';
+    }
+    if(b.sheet==="SA"){
+      var ttl=["MLCC　LOT 7 碼","電感　LOT 8 碼","Polymer　LOT 9 碼"];
+      b.blocks.forEach(function(bl,i){
+        var pn=bl.pdf?b.pdfs.filter(function(x){return x.id===bl.pdf})[0]:null;
+        h+='<div class="card sec"><h3>'+ttl[i]+'</h3>'+(pn?'<div class="pair" style="padding:0 0 10px;border:0"><div class="tx"><div class="go"><button data-o="'+bl.pdf+'">用解碼檔 '+esc(pn.name)+' 掃描</button></div></div></div>':'')+blockHtml(bl)+'</div>'});
+    }else if(b.sections){
+    }else if(b.blocks.length){
+      h+='<div class="card"><h3>解碼規則與備註</h3>'+b.blocks.map(blockHtml).join("")+'</div>';
+    }
+    $("main").innerHTML=h;
+    pv={doc:null,page:1,zoom:1,id:null,task:pv.task+1};
+    if(CALC[b.sheet]){$("ln").addEventListener("input",calcOut);calcOut()}
+    if(b.pdfs.length)openPdf(0);
+    if(!keep&&window.innerWidth<=820){$("main").scrollIntoView({block:"start"})}
+  }
+
+  function setBtns(){
+    var n=pv.doc?pv.doc.numPages:0;
+    if($("pg"))$("pg").textContent=n?("第 "+pv.page+" 頁，共 "+n+" 頁"):"-";
+    if($("prev"))$("prev").disabled=pv.page<=1;
+    if($("next"))$("next").disabled=!n||pv.page>=n;
+    if($("zl"))$("zl").textContent=Math.round(pv.zoom*100)+"%";
+  }
+  function openPdf(i){
+    var p=cur.pdfs[i]; if(!p)return;
+    var btns=document.querySelectorAll("#pdfs .pbtn");
+    for(var k=0;k<btns.length;k++)btns[k].setAttribute("aria-pressed",k===i);
+    var st=$("stage"); st.innerHTML='<div class="state">載入條碼中…</div>';
+    var tk=++pv.task; pv.id=p.id; pv.doc=null; pv.page=1; setBtns();
+    if(!window.pdfjsLib){st.innerHTML='<div class="state">PDF 檢視元件載入失敗，請檢查網路後重新整理。</div>';return}
+    pdfjsLib.getDocument("pdf/"+p.id).promise.then(function(doc){
+      if(tk!==pv.task)return; pv.doc=doc; pv.page=1; render();
+    }).catch(function(){ if(tk===pv.task)st.innerHTML='<div class="state">這個 PDF 無法開啟。</div>' });
+  }
+  function render(){
+    if(!pv.doc)return; var tk=pv.task, n=pv.page; setBtns();
+    pv.doc.getPage(n).then(function(page){
+      if(tk!==pv.task)return;
+      var st=$("stage"); var base=page.getViewport({scale:1});
+      var avail=Math.max(280,st.clientWidth-16);
+      var fit=avail/base.width, dpr=Math.min(window.devicePixelRatio||1,2.5);
+      var css=fit*pv.zoom, vp=page.getViewport({scale:css*dpr});
+      var cv=document.createElement("canvas");
+      cv.width=Math.floor(vp.width); cv.height=Math.floor(vp.height);
+      cv.style.width=Math.floor(vp.width/dpr)+"px"; cv.style.height=Math.floor(vp.height/dpr)+"px";
+      return page.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise.then(function(){
+        if(tk!==pv.task||n!==pv.page)return; st.innerHTML=""; st.appendChild(cv); st.scrollTop=0;
+      });
+    }).catch(function(){});
+  }
+  function go(d){ if(!pv.doc)return; var n=pv.page+d; if(n<1||n>pv.doc.numPages)return; pv.page=n; render() }
+  function zoom(f){ pv.zoom=Math.max(.5,Math.min(3,Math.round((pv.zoom+f)*100)/100)); render() }
+
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("button"); if(!t)return;
+    if(t.dataset.c){co=t.dataset.c;renderChips();renderList();return}
+    if(t.dataset.s){select(t.dataset.s);return}
+    if(t.dataset.p!==undefined){openPdf(+t.dataset.p);return}
+    if(t.dataset.o){var ix=-1;cur.pdfs.forEach(function(p,i){if(p.id===t.dataset.o)ix=i});if(ix>=0){openPdf(ix);var pe=$("pdfs");if(pe)pe.scrollIntoView({block:"start",behavior:"smooth"})}return}
+    if(t.id==="prev")go(-1); else if(t.id==="next")go(1);
+    else if(t.id==="zi")zoom(.25); else if(t.id==="zo")zoom(-.25);
+  });
+  document.addEventListener("keydown",function(e){
+    if(e.target&&e.target.tagName==="INPUT")return;
+    if(e.key==="ArrowRight")go(1); else if(e.key==="ArrowLeft")go(-1);
+  });
+  $("q").addEventListener("input",function(e){q=e.target.value;renderList()});
+  var rz;window.addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(render,200)});
+
+  window.App={select:select,data:function(){return D}};
+  fetch("data.json").then(function(r){return r.json()}).then(function(d){
+    D=d; renderChips(); renderList();
+    var first=D.filter(function(b){return b.sheet==="SA"})[0]||D[0];
+    select(first.sheet,true);
+  }).catch(function(){ $("main").innerHTML='<div class="card"><div class="state">資料載入失敗，請重新整理頁面。</div></div>' });
+})();
+
+</script>
+<script src="scan.js"></script>
+</body></html>
