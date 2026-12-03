@@ -334,7 +334,7 @@ body{margin:0}
     var st=$("stage"); st.innerHTML='<div class="state">載入條碼中…</div>';
     var tk=++pv.task; pv.id=p.id; pv.doc=null; pv.page=1; setBtns();
     if(!window.pdfjsLib){st.innerHTML='<div class="state">PDF 檢視元件載入失敗，請檢查網路後重新整理。</div>';return}
-    pdfjsLib.getDocument("pdf/"+p.id).promise.then(function(doc){
+    pdfjsLib.getDocument((function(id){var n=parseInt(id.slice(1,4),10);return (n<=19?"pdfA":n<=38?"pdfB":n<=57?"pdfC":"pdfD")+"/"+id})(p.id)).promise.then(function(doc){
       if(tk!==pv.task)return; pv.doc=doc; pv.page=1; render();
     }).catch(function(){ if(tk===pv.task)st.innerHTML='<div class="state">這個 PDF 無法開啟。</div>' });
   }
